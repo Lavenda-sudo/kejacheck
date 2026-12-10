@@ -31,4 +31,7 @@ urlpatterns = [
     path('about/', views.about_view, name='about'),
     path('contact/', views.contact_view, name='contact'),
     path('privacy/', views.privacy_view, name='privacy'),
+    path('building/<int:pk>/precheck/', views.request_precheck, name='request_precheck'),
+    path('precheck/<int:req_id>/status/', views.precheck_status, name='precheck_status'),
+    path('mpesa/callback/', views.mpesa_callback, name='mpesa_callback'),
 ]

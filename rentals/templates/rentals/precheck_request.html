@@ -1,0 +1,32 @@
+{% extends 'rentals/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border rounded-4 shadow-sm p-4 bg-white">
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-phone-vibrate text-success me-2"></i>Verified Pre-Check
+            </h3>
+            <p class="text-muted small mb-4">
+                Pay KES 1,000 via M-Pesa to book a verified viewing & inspection for {{ building.name }}
+            </p>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">M-Pesa Phone Number</label>
+                    <input type="text" name="phone" class="form-control" placeholder="e.g. 0712345678" required>
+                    <div class="form-text small">You will receive an STK Push PIN prompt on this phone.</div>
+                </div>
+                <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-semibold">
+                    Pay KES 1000 via M-Pesa
+                </button>
+            </form>
+
+            <a href="{% url 'building_detail' building.pk %}" class="btn btn-link btn-sm text-decoration-none mt-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to {{ building.name }}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

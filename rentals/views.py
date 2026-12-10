@@ -8,9 +8,13 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.contrib import messages
 from django.db.models import Q
+import json
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from .mpesa import initiate_stk_push, query_stk_status, format_phone
 
 
-from .models import Building, TenantReview, BuildingQuestion, AdminNotification, ContactMessage
+from .models import Building, TenantReview, BuildingQuestion, AdminNotification, ContactMessage, VerificationRequest
 from .forms import BuildingForm, TenantReviewForm, QuestionForm, AnswerForm, SignUpForm, ContactForm
 
 
@@ -343,3 +347,99 @@ def contact_view(request):
 
 def privacy_view(request):
     return render(request, 'rentals/privacy.html')
+
+@login_required
+def request_precheck(request, pk):
+    building = get_object_or_404(Building, pk=pk)
+
+    if request.method == 'POST':
+        phone = request.POST.get('phone', '').strip()
+        if not phone:
+            messages.error(request, "Please enter your M-Pesa phone number.")
+            return redirect('request_precheck', pk=pk)
+
+        formatted_phone = format_phone(phone)
+        try:
+            response = initiate_stk_push(
+                phone=formatted_phone,
+                amount=1000,
+                account_ref=f"KEJA{building.pk}",
+                description="KejaCheck PreCheck"
+            )
+        except Exception as e:
+            messages.error(request, f"Could not reach M-Pesa: {e}")
+            return redirect('request_precheck', pk=pk)
+
+        if response.get('ResponseCode') == '0':
+            v_req = VerificationRequest.objects.create(
+                building=building,
+                user=request.user,
+                phone_number=formatted_phone,
+                amount=1000,
+                checkout_request_id=response.get('CheckoutRequestID', ''),
+                status='Pending'
+            )
+            messages.success(request, "STK Push sent! Check your phone and enter your M-Pesa PIN.")
+            return redirect('precheck_status', req_id=v_req.pk)
+        else:
+            err = response.get('errorMessage') or response.get('ResponseDescription') or 'STK Push failed.'
+            messages.error(request, f"M-Pesa Error: {err}")
+
+    return render(request, 'rentals/precheck_request.html', {'building': building})
+
+
+@login_required
+def precheck_status(request, req_id):
+    v_req = get_object_or_404(VerificationRequest, pk=req_id, user=request.user)
+
+    if request.method == 'POST' and v_req.status == 'Pending':
+        try:
+            res = query_stk_status(v_req.checkout_request_id)
+            result_code = str(res.get('ResultCode', ''))
+            if result_code == '0':
+                v_req.status = 'Paid'
+                v_req.save()
+                AdminNotification.objects.create(
+                    building=v_req.building,
+                    message=f"PAID Pre-Check (KES 1000) for {v_req.building.name} by {request.user.username} ({v_req.phone_number})"
+                )
+                messages.success(request, "Payment confirmed! Admin has been notified to verify this building.")
+            elif result_code in ['1032', '1037', '1', '2001']:
+                v_req.status = 'Failed'
+                v_req.save()
+                messages.warning(request, res.get('ResultDesc', 'Payment was cancelled or failed.'))
+            else:
+                messages.info(request, "Payment is still processing. Wait a few seconds and check again.")
+        except Exception as e:
+            messages.error(request, f"Status check failed: {e}")
+
+    return render(request, 'rentals/precheck_status.html', {'v_req': v_req})
+
+
+@csrf_exempt
+def mpesa_callback(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            stk = data.get('Body', {}).get('stkCallback', {})
+            checkout_id = stk.get('CheckoutRequestID', '')
+            result_code = stk.get('ResultCode')
+
+            v_req = VerificationRequest.objects.filter(checkout_request_id=checkout_id).first()
+            if v_req:
+                if result_code == 0:
+                    items = stk.get('CallbackMetadata', {}).get('Item', [])
+                    receipt = next((i.get('Value') for i in items if i.get('Name') == 'MpesaReceiptNumber'), '')
+                    v_req.status = 'Paid'
+                    v_req.mpesa_receipt = str(receipt)
+                    v_req.save()
+                    AdminNotification.objects.create(
+                        building=v_req.building,
+                        message=f"PAID Pre-Check (KES 1000) for {v_req.building.name} - Receipt {receipt}"
+                    )
+                else:
+                    v_req.status = 'Failed'
+                    v_req.save()
+        except Exception:
+            pass
+    return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})

@@ -172,4 +172,25 @@ class ContactMessage(models.Model):
         def __str__(self):
             return f"{self.subject} - {self.name}"
 
+class VerificationRequest(models.Model):
+    STATUS_CHOICES = [
+        ('Pending', 'Pending'),
+        ('Paid', 'Paid'),
+        ('Failed', 'Failed'),
+    ]
+
+    building = models.ForeignKey(Building, on_delete=models.CASCADE, related_name='verifications')
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    phone_number = models.CharField(max_length=15)
+    amount = models.PositiveIntegerField(default=1000)
+    checkout_request_id = models.CharField(max_length=100, blank=True)
+    mpesa_receipt = models.CharField(max_length=50, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.building.name} - {self.phone_number} ({self.status})"
+
+
+
 
