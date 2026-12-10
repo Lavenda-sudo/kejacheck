@@ -1,0 +1,156 @@
+{% extends 'rentals/base.html' %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-shield-lock-fill text-primary me-2"></i>Owner &amp; Admin Dashboard
+        </h2>
+        <p class="text-muted small mb-0">Private control panel: monitor new rental alerts, contact messages, and availability.</p>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">View Public Site</a>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card border rounded-4 shadow-sm p-3 text-center bg-white">
+            <div class="small text-muted">Total Rentals</div>
+            <div class="fs-3 fw-bold">{{ total_buildings }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card border rounded-4 shadow-sm p-3 text-center bg-white">
+            <div class="small text-muted">Sold Out</div>
+            <div class="fs-3 fw-bold text-danger">{{ sold_out_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card border rounded-4 shadow-sm p-3 text-center bg-white">
+            <div class="small text-muted">Total Reviews</div>
+            <div class="fs-3 fw-bold text-success">{{ total_reviews }}</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card border rounded-4 shadow-sm p-3 text-center bg-white">
+            <div class="small text-muted">Unread Alerts</div>
+            <div class="fs-3 fw-bold text-primary">{{ unread_count }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Notifications Section -->
+<div class="card border rounded-4 shadow-sm mb-4 bg-white overflow-hidden">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-bell-fill text-warning me-2"></i>Admin Notifications</h5>
+        {% if unread_count > 0 %}
+        <form action="{% url 'mark_all_notifications_read' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Mark All as Read</button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="list-group list-group-flush">
+        {% for notif in notifications %}
+        <div class="list-group-item d-flex justify-content-between align-items-center gap-3 {% if not notif.is_read %}bg-primary bg-opacity-10{% endif %}">
+            <div>
+                {% if not notif.is_read %}
+                    <span class="badge bg-primary rounded-pill me-2">NEW</span>
+                {% endif %}
+                {% if notif.building %}
+                    <a href="{% url 'building_detail' notif.building.pk %}" class="fw-semibold text-decoration-none text-dark">
+                        {{ notif.message }}
+                    </a>
+                {% else %}
+                    <span class="fw-semibold text-dark">{{ notif.message }}</span>
+                {% endif %}
+                <div class="small text-muted">{{ notif.created_at|timesince }} ago</div>
+            </div>
+            {% if not notif.is_read %}
+            <form action="{% url 'mark_notification_read' notif.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">Mark Read</button>
+            </form>
+            {% else %}
+            <span class="small text-muted">Read</span>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">
+            No notifications yet. You'll be alerted here whenever someone posts a rental or sends a contact message.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Manage All Rentals Table -->
+<div class="card border rounded-4 shadow-sm mb-4 bg-white overflow-hidden">
+    <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-houses-fill text-primary me-2"></i>Manage All Rentals</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Building</th>
+                    <th>Area</th>
+                    <th>Status</th>
+                    <th>Posted By</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in buildings %}
+                <tr>
+                    <td class="fw-semibold">
+                        <a href="{% url 'building_detail' b.pk %}" class="text-decoration-none">{{ b.name }}</a>
+                    </td>
+                    <td>{{ b.area }}</td>
+                    <td>
+                        {% if b.is_sold_out %}
+                            <span class="badge bg-danger rounded-pill">SOLD OUT</span>
+                        {% else %}
+                            <span class="badge bg-success rounded-pill">Available</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ b.added_by.username|default:"Admin" }}</td>
+                    <td class="text-end">
+                        <form action="{% url 'toggle_sold_out' b.pk %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm rounded-pill {% if b.is_sold_out %}btn-outline-success{% else %}btn-outline-warning text-dark{% endif %}">
+                                {% if b.is_sold_out %}Set Available{% else %}Set Sold Out{% endif %}
+                            </button>
+                        </form>
+                        <form action="{% url 'delete_building' b.pk %}" method="post" class="d-inline" onsubmit="return confirm('Delete {{ b.name }}?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Contact Messages Section -->
+<div class="card border rounded-4 shadow-sm bg-white overflow-hidden">
+    <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-envelope-fill text-success me-2"></i>Recent Contact Messages</h5>
+    </div>
+    <div class="list-group list-group-flush">
+        {% for m in contact_messages %}
+        <div class="list-group-item">
+            <div class="d-flex justify-content-between">
+                <strong>{{ m.subject }}</strong>
+                <span class="small text-muted">{{ m.created_at|timesince }} ago</span>
+            </div>
+            <div class="small text-muted mb-1">From: {{ m.name }} ({{ m.email }})</div>
+            <p class="mb-0 small">{{ m.message }}</p>
+        </div>
+        {% empty %}
+        <div class="p-4 text-center text-muted small">No contact messages yet.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

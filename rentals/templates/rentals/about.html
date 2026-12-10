@@ -1,0 +1,52 @@
+{% extends 'rentals/base.html' %}
+
+{% block content %}
+<div class="bg-white p-4 p-md-5 rounded-3 shadow-sm border mb-4">
+    <h1 class="fw-bold mb-3">About KejaCheck</h1>
+    <p class="lead text-muted">
+        House-hunting shouldn't feel like gambling with your hard-earned deposit. KejaCheck is a tenant-driven transparency platform built to help renters avoid bad apartments, water shortages, hidden bills, and viewing-fee traps.
+    </p>
+    <div class="row g-3 mt-3 text-center">
+        <div class="col-md-4">
+            <div class="p-3 bg-light rounded">
+                <div class="fs-2 fw-bold text-primary">{{ buildings_count }}</div>
+                <div class="small text-muted">Buildings Listed</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 bg-light rounded">
+                <div class="fs-2 fw-bold text-success">{{ reviews_count }}</div>
+                <div class="small text-muted">Anonymous Tenant Reviews</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 bg-light rounded">
+                <div class="fs-2 fw-bold text-warning">{{ questions_count }}</div>
+                <div class="small text-muted">Community Questions Answered</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h3 class="fw-bold mb-3">How KejaCheck Works</h3>
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <h5 class="fw-bold">1. Search Any Building</h5>
+            <p class="text-muted small mb-0">Look up an apartment, hostel, or estate before paying viewing fees or committing to a lease.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <h5 class="fw-bold">2. Check the Big 4 Scores</h5>
+            <p class="text-muted small mb-0">See real tenant ratings on Water, Security, Noise, Deposit Refunds, and actual monthly bills.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm p-3">
+            <h5 class="fw-bold">3. Share Anonymously</h5>
+            <p class="text-muted small mb-0">Past and current tenants post honest reviews without exposing their identities—protecting the next renter.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
