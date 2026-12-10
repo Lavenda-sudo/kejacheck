@@ -1,7 +1,7 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views
-from .forms import LoginForm
+from .forms import LoginForm, CustomPasswordResetForm, CustomSetPasswordForm
 
 urlpatterns = [
     path('', views.home, name='home'),
@@ -34,4 +34,19 @@ urlpatterns = [
     path('building/<int:pk>/precheck/', views.request_precheck, name='request_precheck'),
     path('precheck/<int:req_id>/status/', views.precheck_status, name='precheck_status'),
     path('mpesa/callback/', views.mpesa_callback, name='mpesa_callback'),
+# Password Reset
+    path('password-reset/', auth_views.PasswordResetView.as_view(
+        template_name='rentals/password_reset.html',
+        form_class=CustomPasswordResetForm
+    ), name='password_reset'),
+    path('password-reset/done/', auth_views.PasswordResetDoneView.as_view(
+        template_name='rentals/password_reset_done.html'
+    ), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(
+        template_name='rentals/password_reset_confirm.html',
+        form_class=CustomSetPasswordForm
+    ), name='password_reset_confirm'),
+    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(
+        template_name='rentals/password_reset_complete.html'
+    ), name='password_reset_complete'),
 ]
